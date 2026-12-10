@@ -71,6 +71,9 @@ def testa_mall(namn, n):
         lista = u["villkor_lista"]
         if R.kontrollera_villkor(u["svar"], lista, u["villkor"])["status"] != "ratt":
             fel.append((seed, "förutsättningstexten godkänns inte: " + u["villkor"]))
+        skrivet = u["villkor"].replace("≠", "!=").replace("±", "+-").replace(R.MINUS, "-")
+        if R.kontrollera_villkor(u["svar"], lista, skrivet)["status"] != "ratt":
+            fel.append((seed, "förutsättningar skrivna med != godkänns inte: " + skrivet))
         if R.kontrollera_villkor(u["svar"], lista, "")["status"] != "tom":
             fel.append((seed, "tom förutsättningsruta ger ingen påminnelse"))
         nsv = denom(cancel(svar))

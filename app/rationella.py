@@ -553,12 +553,17 @@ def kontrollera_villkor(facit_svar, facit_lista, text):
         return {"status": "tolkningsfel",
                 "meddelande": "Förutsättningarna ska vara exakta värden, inte ungefärliga (≈)."
                               + EXAKT_TIPS}
+    # Ett ensamt = (inte del av != eller =/=): studenten menar troligen "inte lika med".
+    if re.search(r"(?<![!=/<])=(?![=/])", text):
+        return {"status": "tolkningsfel",
+                "meddelande": "Du har skrivit =. Förutsättningarna anger vilka värden x inte "
+                              "får ha, så skriv != (inte lika med), t.ex. x != 2."}
     try:
         elev = tolka_villkor(text)
     except Exception:
         return {"status": "tolkningsfel",
                 "meddelande": "Jag kunde inte läsa förutsättningarna. Skriv t.ex. "
-                              "x ≠ 2, x ≠ −2 eller x ≠ ±2."}
+                              "x != 2, x != -2 (!= betyder inte lika med)."}
     if not facit:
         return {"status": "fel",
                 "meddelande": "Här behövs inga förutsättningar: nämnaren blir aldrig 0."}

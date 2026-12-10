@@ -81,10 +81,10 @@
 
     <label for="villkor">Förutsättningar</label>
     <div class="rad svar">
-      <input type="text" id="villkor" placeholder="t.ex. x ≠ 2, x ≠ -2 (lämna tomt om inga behövs)" autocomplete="off">
+      <input type="text" id="villkor" placeholder="t.ex. x != 2, x != -2 (lämna tomt om inga behövs)" autocomplete="off">
       <button id="kontrollera">Kontrollera</button>
     </div>
-    <p class="tips">Skriv de x-värden som inte är tillåtna, t.ex. x ≠ 2, x ≠ -2 eller x ≠ ±2.</p>
+    <p class="tips">Skriv de x-värden som inte är tillåtna. <b>!=</b> betyder <i>inte lika med</i> (≠), så x != 2 betyder att x inte får vara 2. Exempel: x != 2, x != -2</p>
     <div class="feedback" id="feedback"></div>
     <div class="feedback" id="feedbackVillkor"></div>
   </div>
