@@ -1,6 +1,6 @@
 # Matte_AI – övning med kursens metoder
 
-Stöd för grundkurser i matematik på basåret vid Mälardalens universitet. Studenter använder
+Stöd för baskursen i matematik vid Mälardalens universitet. Studenter använder
 AI som facit, men AI löser ofta uppgifter med andra metoder än kursens. Projektet har två delar:
 
 1. **Metodlåsta prompter** (`prompter/`): en prompt per avsnitt som studenten klistrar in i sin

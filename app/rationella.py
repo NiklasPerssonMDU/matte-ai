@@ -14,12 +14,14 @@ Körs både lokalt (python3 rationella.py) och i webbläsaren via Pyodide.
 
 import json
 import random
+import re
 
 from sympy import (Add, Poly, Rational, Symbol, cancel, degree, expand, fraction,
                    gcd, igcd, lcm, solve, sympify)
 from sympy.parsing.sympy_parser import (convert_xor,
                                         implicit_multiplication_application,
-                                        parse_expr, standard_transformations)
+                                        parse_expr, rationalize,
+                                        standard_transformations)
 
 x = Symbol("x")
 MINUS = "−"
@@ -457,12 +459,19 @@ def generera(mall=None, niva=None, seed=None, forsok=50):
 
 # ------------------------------------------------------------- rätta svaret
 
-_TRANSF = standard_transformations + (implicit_multiplication_application, convert_xor)
+# rationalize: decimaltal läses exakt (0.5 -> 1/2), aldrig som avrundade flyttal.
+_TRANSF = standard_transformations + (implicit_multiplication_application, convert_xor,
+                                      rationalize)
+UNGEFAR = "\u2248"   # ≈
+DECIMAL = re.compile(r"\d[.,]\d")
+EXAKT_TIPS = (" Använd exakta värden (heltal och bråk, t.ex. 1/3), inte avrundade "
+              "decimaltal.")
 
 
 def tolka(text, evaluate=True):
     t = (text.replace(MINUS, "-").replace("·", "*").replace("²", "^2")
          .replace("³", "^3").replace("X", "x").strip())
+    t = re.sub(r"(\d),(\d)", r"\1.\2", t)   # decimalkomma: 0,5 -> 0.5 (läses exakt)
     if not t:
         raise ValueError("tomt svar")
     uttr = parse_expr(t, local_dict={"x": x}, transformations=_TRANSF,
@@ -474,6 +483,10 @@ def tolka(text, evaluate=True):
 
 def kontrollera_svar(facit, text):
     """Jämför studentens svar med facit. Returnerar status och meddelande."""
+    if UNGEFAR in text:
+        return {"status": "tolkningsfel",
+                "meddelande": "Svaret ska vara exakt, så det ska inte innehålla ≈. "
+                              "Förenkla med bråk i stället för avrundade decimaltal."}
     try:
         elev = tolka(text)
     except Exception:
@@ -485,7 +498,8 @@ def kontrollera_svar(facit, text):
         return {"status": "fel",
                 "meddelande": "Inte rätt. Kontrollera genom att sätta in ett tal, t.ex. "
                               "x = 1, i både uppgiften och ditt svar. Öppna nästa steg om "
-                              "du vill ha hjälp."}
+                              "du vill ha hjälp."
+                              + (EXAKT_TIPS if DECIMAL.search(text) else "")}
     # Läs svaret igen utan att SymPy förkortar automatiskt, för att se om
     # studenten själv har förkortat färdigt.
     oeval = tolka(text, evaluate=False)
@@ -497,8 +511,76 @@ def kontrollera_svar(facit, text):
         return {"status": "ej_forenklat",
                 "meddelande": "Rätt värde, men svaret går att förkorta mer. "
                               "Finns det en faktor kvar i både täljare och nämnare?"}
-    return {"status": "ratt",
-            "meddelande": "Rätt! Glöm inte förutsättningarna i redovisningen."}
+    return {"status": "ratt", "meddelande": "Rätt svar!"}
+
+
+# ------------------------------------------------- rätta förutsättningarna
+
+# Ett tal: valfritt tecken, heltal eller decimaltal (punkt eller komma utan
+# mellanslag, t.ex. 0.5 eller 0,5), valfritt "/nämnare".
+_TAL = re.compile(r"(±|\+-|\+/-|-|\+)?\s*(\d+(?:[.,]\d+)?)(?:\s*/\s*(\d+))?")
+
+
+def tolka_villkor(text):
+    """Läs ut de förbjudna x-värdena ur t.ex. 'x ≠ 2, x ≠ −2', 'x≠±2' eller '2, -2'."""
+    t = text.replace(MINUS, "-").replace("\u2212", "-")
+    t = re.sub(r"x\s*(≠|!=|=/=|<>)", " ", t)
+    if re.search(r"\d\s*x|x\s*\^|x\s*[+*/-]\s*\d", t):
+        raise ValueError("skriv bara de x-värden som inte är tillåtna")
+    varden = set()
+    for tecken, taljare, namnare in _TAL.findall(t):
+        v = Rational(taljare.replace(",", ".")) / (int(namnare) if namnare else 1)
+        if tecken in ("±", "+-", "+/-"):
+            varden |= {v, -v}
+        else:
+            varden.add(-v if tecken == "-" else v)
+    rest = _TAL.sub(" ", t)
+    if re.sub(r"(och|,|;|x|\s)", "", rest):
+        raise ValueError("okända tecken")
+    return varden
+
+
+def kontrollera_villkor(facit_svar, facit_lista, text):
+    """Jämför studentens förutsättningar med de x-värden där uppgiftens nämnare är 0."""
+    facit = {Rational(v) for v in facit_lista}
+    if not text.strip():
+        if not facit:
+            return {"status": "ratt", "meddelande": ""}
+        return {"status": "tom",
+                "meddelande": "Påminnelse: glöm inte förutsättningarna. För vilka x är "
+                              "nämnaren i uppgiften lika med 0?"}
+    if UNGEFAR in text:
+        return {"status": "tolkningsfel",
+                "meddelande": "Förutsättningarna ska vara exakta värden, inte ungefärliga (≈)."
+                              + EXAKT_TIPS}
+    try:
+        elev = tolka_villkor(text)
+    except Exception:
+        return {"status": "tolkningsfel",
+                "meddelande": "Jag kunde inte läsa förutsättningarna. Skriv t.ex. "
+                              "x ≠ 2, x ≠ −2 eller x ≠ ±2."}
+    if not facit:
+        return {"status": "fel",
+                "meddelande": "Här behövs inga förutsättningar: nämnaren blir aldrig 0."}
+    if elev == facit:
+        return {"status": "ratt", "meddelande": "Förutsättningarna stämmer."}
+    # Vanligt fel: bara nämnaren i det förkortade svaret, inte i uppgiften.
+    n = fraction(cancel(sympify(facit_svar, locals={"x": x})))[1]
+    efter = set(solve(n, x)) if n.free_symbols else set()
+    if elev == efter and efter != facit:
+        return {"status": "fel",
+                "meddelande": "Förutsättningarna ska gälla den ursprungliga uppgiften, "
+                              "innan du förkortar. Titta på nämnaren i uppgiften igen."}
+    if DECIMAL.search(text) and len(elev) == len(facit):
+        return {"status": "fel",
+                "meddelande": "Minst ett värde stämmer inte exakt." + EXAKT_TIPS}
+    if elev < facit:
+        return {"status": "fel",
+                "meddelande": "Det saknas minst ett x-värde. Vilka x gör någon nämnare "
+                              "i uppgiften lika med 0?"}
+    return {"status": "fel",
+            "meddelande": "Minst ett av dina x-värden gör inte nämnaren lika med 0. "
+                          "Sätt in värdena i nämnaren och kontrollera."}
 
 
 # --------------------------------------------------- gränssnitt mot webbsidan
@@ -508,8 +590,18 @@ def generera_json(mall=None, niva=None):
                       ensure_ascii=False)
 
 
-def kontrollera_json(facit, text):
-    return json.dumps(kontrollera_svar(facit, text), ensure_ascii=False)
+def kontrollera_json(facit, text, villkor_lista_json="[]", villkor_text=""):
+    """Rätta svar och förutsättningar. Skriver studenten förutsättningarna efter ett
+    kommatecken i svarsrutan ("x+2, x ≠ −2") och lämnar förutsättningsrutan tom,
+    används det som står efter kommat."""
+    if "," in text and not villkor_text.strip():
+        fore, efter = text.split(",", 1)
+        if re.search(r"≠|!=|=/=", efter):   # inte decimalkomma, t.ex. 0,5/x
+            text, villkor_text = fore, efter
+    svar = (kontrollera_svar(facit, text) if text.strip()
+            else {"status": "tomt", "meddelande": ""})
+    villkor = kontrollera_villkor(facit, json.loads(villkor_lista_json), villkor_text)
+    return json.dumps({"svar": svar, "villkor": villkor}, ensure_ascii=False)
 
 
 if __name__ == "__main__":

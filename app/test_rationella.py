@@ -12,6 +12,8 @@ kontroller, att det studenten SER stämmer:
 Kör:  python3 test_rationella.py [antal per mall, standard 2000]
 """
 
+import json
+import re
 import sys
 from collections import Counter
 
@@ -64,6 +66,20 @@ def testa_mall(namn, n):
             fel.append((seed, "rättningen godkänner inte facit"))
         if R.kontrollera_svar(u["svar"], svar_text + " + 1")["status"] != "fel":
             fel.append((seed, "rättningen godkänner ett fel svar"))
+        # Förutsättningar: facits egen text godkänns, tom ruta ger påminnelse,
+        # och bara det förkortade svarets nämnare ger tipset om ursprungsuppgiften.
+        lista = u["villkor_lista"]
+        if R.kontrollera_villkor(u["svar"], lista, u["villkor"])["status"] != "ratt":
+            fel.append((seed, "förutsättningstexten godkänns inte: " + u["villkor"]))
+        if R.kontrollera_villkor(u["svar"], lista, "")["status"] != "tom":
+            fel.append((seed, "tom förutsättningsruta ger ingen påminnelse"))
+        nsv = denom(cancel(svar))
+        efter = sorted(solve(nsv, R.x)) if nsv.free_symbols else []
+        if efter and len(efter) < len(lista):
+            txt = ", ".join("x ≠ " + R.tal(v) for v in efter)
+            r = R.kontrollera_villkor(u["svar"], lista, txt)
+            if r["status"] != "fel" or "ursprungliga" not in r["meddelande"]:
+                fel.append((seed, "fel förutsättning (bara svarets nämnare) upptäcks inte"))
         if len(u["visning"]) == 1:
             d = u["visning"][0]
             oforenklat = "(" + d["taljare"] + ")/(" + d["namnare"] + ")"
@@ -73,6 +89,10 @@ def testa_mall(namn, n):
             t = R.tolka(u["visning"][0]["taljare"])
             if ar_regel(t):
                 fel.append((seed, "täljaren kräver inte kvadratkomplettering"))
+        # Mallarna räknar exakt: inga decimaltal och inga ≈ i det studenten ser.
+        allt = json.dumps(u, ensure_ascii=False)
+        if re.search(r"\d\.\d", allt) or "≈" in allt:
+            fel.append((seed, "decimaltal eller ≈ i uppgift eller lösning"))
         if not u["steg"] or u["steg"][-1]["rubrik"] != "Svar":
             fel.append((seed, "lösningen slutar inte med ett svar"))
     return fel

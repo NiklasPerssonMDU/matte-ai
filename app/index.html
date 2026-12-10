@@ -39,6 +39,9 @@
   .feedback.ratt { display: block; background: #e7f4ec; color: var(--good); }
   .feedback.ej_forenklat { display: block; background: #fdf3e1; color: var(--warn); }
   .feedback.fel, .feedback.tolkningsfel { display: block; background: #fbeaea; color: var(--bad); }
+  .feedback.tom { display: block; background: #fdf3e1; color: var(--warn); font-size: .92rem; }
+  #feedbackVillkor { margin-top: 8px; }
+  label { display: block; margin-top: 10px; }
   ol.steg { padding-left: 22px; margin: 8px 0 12px; }
   ol.steg li { margin-bottom: 10px; }
   ol.steg b { display: block; }
@@ -73,10 +76,17 @@
     <label for="svar">Ditt svar</label>
     <div class="rad svar">
       <input type="text" id="svar" placeholder="t.ex. 3(x+4)/(x-2)" autocomplete="off">
+    </div>
+    <p class="tips">Skriv x^2 för x².</p>
+
+    <label for="villkor">Förutsättningar</label>
+    <div class="rad svar">
+      <input type="text" id="villkor" placeholder="t.ex. x ≠ 2, x ≠ -2 (lämna tomt om inga behövs)" autocomplete="off">
       <button id="kontrollera">Kontrollera</button>
     </div>
-    <p class="tips">Skriv x^2 för x². Förutsättningarna (x ≠ …) skriver du i din egen redovisning.</p>
+    <p class="tips">Skriv de x-värden som inte är tillåtna, t.ex. x ≠ 2, x ≠ -2 eller x ≠ ±2.</p>
     <div class="feedback" id="feedback"></div>
+    <div class="feedback" id="feedbackVillkor"></div>
   </div>
 
   <div class="card" id="stegkort" hidden>
@@ -95,7 +105,7 @@
     <span id="kopierad" class="status"></span>
   </div>
 
-  <footer>Prototyp, MDU basår. Uppgifterna skapas av mallar och kontrolleras med SymPy i din webbläsare.
+  <footer>Prototyp, baskurs i matematik vid MDU. Uppgifterna skapas av mallar och kontrolleras med SymPy i din webbläsare.
     Inget du skriver sparas eller skickas någonstans.</footer>
 </main>
 
@@ -135,7 +145,9 @@ function nyUppgift() {
     else { const s = document.createElement("span"); s.textContent = d.op; u.append(s); }
   }
   $("svar").value = "";
+  $("villkor").value = "";
   $("feedback").className = "feedback";
+  $("feedbackVillkor").className = "feedback";
   $("steg").replaceChildren();
   $("nasta").textContent = "Visa ledtråd";
   $("nasta").disabled = false;
@@ -145,11 +157,18 @@ function nyUppgift() {
 }
 
 function kontrollera() {
-  if (!$("svar").value.trim()) return;
-  const r = JSON.parse(mod.kontrollera_json(uppgift.svar, $("svar").value));
-  const fb = $("feedback");
-  fb.className = "feedback " + r.status;
-  fb.textContent = r.meddelande + (r.status === "ratt" ? " (" + uppgift.villkor + ")" : "");
+  const svar = $("svar").value, villkor = $("villkor").value;
+  if (!svar.trim() && !villkor.trim()) return;
+  const r = JSON.parse(mod.kontrollera_json(uppgift.svar, svar,
+                       JSON.stringify(uppgift.villkor_lista), villkor));
+  visa($("feedback"), r.svar);
+  // Förutsättningarna: kommentar om de är ifyllda, annars en påminnelse.
+  visa($("feedbackVillkor"), r.villkor);
+}
+
+function visa(el, r) {
+  el.className = "feedback " + (r.meddelande ? r.status : "");
+  el.textContent = r.meddelande;
 }
 
 function nastaSteg() {
@@ -202,7 +221,8 @@ async function kopiera() {
 
 $("ny").onclick = nyUppgift;
 $("kontrollera").onclick = kontrollera;
-$("svar").addEventListener("keydown", e => { if (e.key === "Enter") kontrollera(); });
+for (const id of ["svar", "villkor"])
+  $(id).addEventListener("keydown", e => { if (e.key === "Enter") kontrollera(); });
 $("nasta").onclick = nastaSteg;
 $("kopiera").onclick = kopiera;
 start().catch(e => { $("laddar").textContent = "Kunde inte ladda matematikmotorn: " + e; });
