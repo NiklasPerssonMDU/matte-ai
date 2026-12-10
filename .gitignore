@@ -1,0 +1,9 @@
+# Interna anteckningar (beskriver studentgruppen), hålls utanför det publika repot
+CLAUDE.md
+.claude/
+
+# Verktygsfiler
+.github/modernize/
+.DS_Store
+__pycache__/
+*.pyc

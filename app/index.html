@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rationella uttryck – övning (prototyp)</title>
+<style>
+  :root {
+    --ink: #1d2433; --quiet: #5b6475; --line: #d9dde5; --bg: #f6f7f9;
+    --accent: #2457c5; --good: #1f7a3f; --warn: #9a6200; --bad: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+         color: var(--ink); background: var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { color: var(--quiet); margin: 0 0 24px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px;
+          padding: 20px; margin-bottom: 16px; }
+  .rad { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  label { font-weight: 600; }
+  select, input[type=text] { font: inherit; padding: 8px 10px; border: 1px solid var(--line);
+          border-radius: 8px; background: #fff; }
+  input[type=text] { flex: 1; min-width: 220px; font-family: ui-monospace, Menlo, monospace; }
+  button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent);
+           background: var(--accent); color: #fff; cursor: pointer; }
+  button.sek { background: #fff; color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  .meta { color: var(--quiet); font-size: .9rem; margin-bottom: 12px; }
+  .uppgift { display: flex; align-items: center; justify-content: center; gap: 14px;
+             font-size: 1.45rem; padding: 12px 0 20px; flex-wrap: wrap; }
+  .uppgift .pre { font-size: 1.1rem; color: var(--quiet); }
+  .frac { display: inline-flex; flex-direction: column; align-items: center; }
+  .frac span { padding: 0 6px; white-space: nowrap; }
+  .frac .n { border-top: 2px solid var(--ink); }
+  .svar { margin-top: 4px; }
+  .tips { color: var(--quiet); font-size: .85rem; margin: 6px 0 0; }
+  .feedback { margin-top: 12px; padding: 10px 12px; border-radius: 8px; display: none; }
+  .feedback.ratt { display: block; background: #e7f4ec; color: var(--good); }
+  .feedback.ej_forenklat { display: block; background: #fdf3e1; color: var(--warn); }
+  .feedback.fel, .feedback.tolkningsfel { display: block; background: #fbeaea; color: var(--bad); }
+  ol.steg { padding-left: 22px; margin: 8px 0 12px; }
+  ol.steg li { margin-bottom: 10px; }
+  ol.steg b { display: block; }
+  .stegtext { font-family: ui-monospace, Menlo, monospace; font-size: .95rem; }
+  .status { color: var(--quiet); font-style: italic; }
+  footer { color: var(--quiet); font-size: .85rem; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Förenkling av rationella uttryck</h1>
+  <p class="sub">Övningsuppgifter med kursens metoder. Varje uppgift och lösning är kontrollerad av datorn.</p>
+
+  <div class="card">
+    <div class="rad">
+      <label for="niva">Nivå</label>
+      <select id="niva">
+        <option value="">Blandat</option>
+        <option value="1">1 – gemensam faktor eller en regel</option>
+        <option value="2">2 – kvadratkomplettering, flera regler</option>
+        <option value="3">3 – addition och subtraktion</option>
+      </select>
+      <button id="ny" disabled>Ny uppgift</button>
+    </div>
+    <p id="laddar" class="status">Laddar matematikmotorn … (första gången kan det ta 10–20 sekunder)</p>
+  </div>
+
+  <div class="card" id="uppgiftskort" hidden>
+    <div class="meta" id="meta"></div>
+    <div class="uppgift"><span class="pre">Förenkla</span><span id="uppgift"></span></div>
+
+    <label for="svar">Ditt svar</label>
+    <div class="rad svar">
+      <input type="text" id="svar" placeholder="t.ex. 3(x+4)/(x-2)" autocomplete="off">
+      <button id="kontrollera">Kontrollera</button>
+    </div>
+    <p class="tips">Skriv x^2 för x². Förutsättningarna (x ≠ …) skriver du i din egen redovisning.</p>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <div class="card" id="stegkort" hidden>
+    <div class="rad" style="justify-content: space-between">
+      <strong>Lösning steg för steg</strong>
+      <button class="sek" id="nasta">Visa ledtråd</button>
+    </div>
+    <ol class="steg" id="steg"></ol>
+  </div>
+
+  <div class="card" id="aikort" hidden>
+    <strong>Vill du ha en förklaring?</strong>
+    <p style="margin: 6px 0 12px">Kopiera en färdig instruktion med uppgiften och den kontrollerade lösningen,
+      och klistra in den i din egen AI-tjänst. Den låser AI:n till kursens metoder.</p>
+    <button class="sek" id="kopiera">Kopiera till min AI</button>
+    <span id="kopierad" class="status"></span>
+  </div>
+
+  <footer>Prototyp, MDU basår. Uppgifterna skapas av mallar och kontrolleras med SymPy i din webbläsare.
+    Inget du skriver sparas eller skickas någonstans.</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const MINUS = "−";
+let mod = null, uppgift = null, visade = 0, promptMall = null;
+
+async function start() {
+  const py = await loadPyodide();
+  await py.loadPackage("sympy");
+  const kod = await (await fetch("rationella.py")).text();
+  py.FS.writeFile("rationella.py", kod);
+  mod = py.pyimport("rationella");
+  $("laddar").hidden = true;
+  $("ny").disabled = false;
+  nyUppgift();
+}
+
+function brakHTML(t, n) {
+  const f = document.createElement("span");
+  f.className = "frac";
+  const a = document.createElement("span"); a.textContent = t;
+  const b = document.createElement("span"); b.textContent = n; b.className = "n";
+  f.append(a, b);
+  return f;
+}
+
+function nyUppgift() {
+  uppgift = JSON.parse(mod.generera_json(null, $("niva").value || null));
+  visade = 0;
+  $("meta").textContent = uppgift.mall + " · nivå " + uppgift.niva;
+  const u = $("uppgift"); u.replaceChildren();
+  for (const d of uppgift.visning) {
+    if (d.typ === "brak") u.append(brakHTML(d.taljare, d.namnare));
+    else { const s = document.createElement("span"); s.textContent = d.op; u.append(s); }
+  }
+  $("svar").value = "";
+  $("feedback").className = "feedback";
+  $("steg").replaceChildren();
+  $("nasta").textContent = "Visa ledtråd";
+  $("nasta").disabled = false;
+  $("kopierad").textContent = "";
+  for (const id of ["uppgiftskort", "stegkort", "aikort"]) $(id).hidden = false;
+  $("svar").focus();
+}
+
+function kontrollera() {
+  if (!$("svar").value.trim()) return;
+  const r = JSON.parse(mod.kontrollera_json(uppgift.svar, $("svar").value));
+  const fb = $("feedback");
+  fb.className = "feedback " + r.status;
+  fb.textContent = r.meddelande + (r.status === "ratt" ? " (" + uppgift.villkor + ")" : "");
+}
+
+function nastaSteg() {
+  const s = uppgift.steg[visade++];
+  const li = document.createElement("li");
+  const b = document.createElement("b"); b.textContent = s.rubrik;
+  const t = document.createElement("span"); t.className = "stegtext"; t.textContent = s.text;
+  li.append(b, t);
+  $("steg").append(li);
+  const kvar = uppgift.steg.length - visade;
+  if (kvar === 0) { $("nasta").disabled = true; $("nasta").textContent = "Alla steg visas"; }
+  else $("nasta").textContent = kvar === 1 ? "Visa svaret" : "Visa nästa steg";
+}
+
+async function hamtaPrompt() {
+  if (promptMall !== null) return promptMall;
+  try {
+    const md = await (await fetch("../prompter/rationella_uttryck.md")).text();
+    const efter = md.split(/\n---\n/).slice(1).join("\n---\n");
+    promptMall = efter.replace(/\s*\*\*\[ANPASSA[^\]]*\]\*\*/g, "").trim();
+  } catch (e) { promptMall = ""; }
+  return promptMall;
+}
+
+function uppgiftText() {
+  return uppgift.visning.map(d => d.typ === "brak"
+    ? "(" + d.taljare + ")/(" + d.namnare + ")" : d.op).join(" ");
+}
+
+async function kopiera() {
+  const mall = await hamtaPrompt();
+  const losning = uppgift.steg.map((s, i) => (i + 1) + ". " + s.rubrik + ": " + s.text).join("\n");
+  const text = mall + "\n\n## Uppgiften jag arbetar med\n\nFörenkla " + uppgiftText() + ".\n\n" +
+    "Här är den kontrollerade lösningen enligt kursens metoder. Lös inte uppgiften på något annat sätt. " +
+    "Använd den här lösningen när du hjälper mig, och visa den inte förrän jag ber om det:\n\n" +
+    losning + "\n\nAnvänd läge B (stegvis hjälp) om jag inte säger något annat.";
+  await navigator.clipboard.writeText(text);
+  $("kopierad").textContent = mall ? "Kopierat. Klistra in som första meddelande i din AI."
+                                   : "Kopierat (utan kursens instruktion, den kunde inte läsas in).";
+}
+
+$("ny").onclick = nyUppgift;
+$("kontrollera").onclick = kontrollera;
+$("svar").addEventListener("keydown", e => { if (e.key === "Enter") kontrollera(); });
+$("nasta").onclick = nastaSteg;
+$("kopiera").onclick = kopiera;
+start().catch(e => { $("laddar").textContent = "Kunde inte ladda matematikmotorn: " + e; });
+</script>
+</body>
+</html>
