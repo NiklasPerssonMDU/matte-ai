@@ -186,9 +186,18 @@ async function kopiera() {
     "Här är den kontrollerade lösningen enligt kursens metoder. Lös inte uppgiften på något annat sätt. " +
     "Använd den här lösningen när du hjälper mig, och visa den inte förrän jag ber om det:\n\n" +
     losning + "\n\nAnvänd läge B (stegvis hjälp) om jag inte säger något annat.";
-  await navigator.clipboard.writeText(text);
-  $("kopierad").textContent = mall ? "Kopierat. Klistra in som första meddelande i din AI."
-                                   : "Kopierat (utan kursens instruktion, den kunde inte läsas in).";
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch (e) {
+    // Reserv för webbläsare som nekar urklipps-API:t.
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.append(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+    ta.remove();
+  }
+  $("kopierad").textContent = !ok ? "Kunde inte kopiera. Försök igen."
+    : mall ? "Kopierat. Klistra in som första meddelande i din AI."
+           : "Kopierat (utan kursens instruktion, den kunde inte läsas in).";
 }
 
 $("ny").onclick = nyUppgift;
