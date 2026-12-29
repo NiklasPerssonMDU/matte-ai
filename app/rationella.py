@@ -25,6 +25,26 @@ from sympy.parsing.sympy_parser import (convert_xor,
 
 x = Symbol("x")
 MINUS = "−"
+
+KAPITEL = {
+    "id": "rationella",
+    "namn": "Repetition: rationella uttryck",
+    "prompt": "rationella_uttryck.md",
+    "nivaer": {
+        "1": "1 – gemensam faktor eller en regel",
+        "2": "2 – kvadratkomplettering, flera regler",
+        "3": "3 – addition och subtraktion",
+    },
+}
+
+FALT = [
+    {"id": "svar", "etikett": "Ditt svar", "typ": "text",
+     "platshallare": "t.ex. 3(x+4)/(x-2)", "tips": "Skriv x^2 för x²."},
+    {"id": "villkor", "etikett": "Förutsättningar", "typ": "text",
+     "platshallare": "t.ex. x != 2, x != -2 (lämna tomt om inga behövs)",
+     "tips": "Skriv de x-värden som inte är tillåtna. != betyder inte lika med (≠), så "
+             "x != 2 betyder att x inte får vara 2. Exempel: x != 2, x != -2"},
+]
 SUP = {2: "²", 3: "³", 4: "⁴"}
 
 
@@ -193,9 +213,15 @@ def ny_uppgift_dict(mall, niva, visning, original_delar, svar, svar_text,
         raise KontrollFel("inget att förkorta")
 
     villkor = villkor_text(rotter)
+    uppgift_text = "Förenkla " + " ".join(
+        "(" + d["taljare"] + ")/(" + d["namnare"] + ")" if d["typ"] == "brak" else d["op"]
+        for d in visning) + "."
     return {
         "mall": mall,
         "niva": niva,
+        "instruktion": "Förenkla uttrycket.",
+        "uppgift_text": uppgift_text,
+        "falt": FALT,
         "visning": visning,
         "steg": stegs,
         "svar": str(svar),
@@ -589,6 +615,17 @@ def kontrollera_villkor(facit_svar, facit_lista, text):
 
 
 # --------------------------------------------------- gränssnitt mot webbsidan
+
+def info_json():
+    return json.dumps(KAPITEL, ensure_ascii=False)
+
+
+def ratta_json(uppgift_json, svar_json):
+    """Samma gränssnitt som övriga kapitelmoduler: {fält-id: resultat}."""
+    u, svar = json.loads(uppgift_json), json.loads(svar_json)
+    return kontrollera_json(u["svar"], svar.get("svar", ""),
+                            json.dumps(u["villkor_lista"]), svar.get("villkor", ""))
+
 
 def generera_json(mall=None, niva=None):
     return json.dumps(generera(mall=mall or None, niva=int(niva) if niva else None),

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rationella uttryck – övning (prototyp)</title>
+<title>Övning med kursens metoder (prototyp)</title>
 <style>
   :root {
     --ink: #1d2433; --quiet: #5b6475; --line: #d9dde5; --bg: #f6f7f9;
@@ -18,30 +18,38 @@
   .card { background: #fff; border: 1px solid var(--line); border-radius: 10px;
           padding: 20px; margin-bottom: 16px; }
   .rad { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  label { font-weight: 600; }
+  .rad + .rad { margin-top: 10px; }
+  label { font-weight: 600; display: block; margin-top: 10px; }
+  .rad label { margin-top: 0; min-width: 64px; }
   select, input[type=text] { font: inherit; padding: 8px 10px; border: 1px solid var(--line);
           border-radius: 8px; background: #fff; }
+  select { max-width: 100%; }
   input[type=text] { flex: 1; min-width: 220px; font-family: ui-monospace, Menlo, monospace; }
   button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent);
            background: var(--accent); color: #fff; cursor: pointer; }
   button.sek { background: #fff; color: var(--accent); }
   button:disabled { opacity: .45; cursor: default; }
-  .meta { color: var(--quiet); font-size: .9rem; margin-bottom: 12px; }
-  .uppgift { display: flex; align-items: center; justify-content: center; gap: 14px;
-             font-size: 1.45rem; padding: 12px 0 20px; flex-wrap: wrap; }
-  .uppgift .pre { font-size: 1.1rem; color: var(--quiet); }
+  .meta { color: var(--quiet); font-size: .9rem; margin-bottom: 8px; }
+  .instr { font-weight: 600; margin: 0 0 4px; }
+  .uppgift { display: flex; align-items: center; justify-content: center; gap: 10px 14px;
+             font-size: 1.35rem; padding: 12px 0 16px; flex-wrap: wrap; }
+  .uppgift .bryt { flex-basis: 100%; height: 0; }
   .frac { display: inline-flex; flex-direction: column; align-items: center; }
   .frac span { padding: 0 6px; white-space: nowrap; }
   .frac .n { border-top: 2px solid var(--ink); }
-  .svar { margin-top: 4px; }
+  .uppgift sup { font-size: .62em; margin-left: 1px; }
+  .delregler { display: inline-flex; align-items: center; gap: 8px; }
+  .delregler .klammer { font-size: 3.2em; line-height: 1; font-weight: 200; }
+  .delregler table { border-collapse: collapse; font-size: .95em; }
+  .delregler td { padding: 1px 8px; white-space: nowrap; }
+  .delregler td.da { color: var(--quiet); font-size: .9em; }
   .tips { color: var(--quiet); font-size: .85rem; margin: 6px 0 0; }
-  .feedback { margin-top: 12px; padding: 10px 12px; border-radius: 8px; display: none; }
+  .feedback { margin-top: 8px; padding: 10px 12px; border-radius: 8px; display: none; }
   .feedback.ratt { display: block; background: #e7f4ec; color: var(--good); }
-  .feedback.ej_forenklat { display: block; background: #fdf3e1; color: var(--warn); }
+  .feedback.ej_forenklat, .feedback.tom { display: block; background: #fdf3e1; color: var(--warn); }
+  .feedback.tom { font-size: .92rem; }
   .feedback.fel, .feedback.tolkningsfel { display: block; background: #fbeaea; color: var(--bad); }
-  .feedback.tom { display: block; background: #fdf3e1; color: var(--warn); font-size: .92rem; }
-  #feedbackVillkor { margin-top: 8px; }
-  label { display: block; margin-top: 10px; }
+  #kontrollRad { margin-top: 16px; }
   ol.steg { padding-left: 22px; margin: 8px 0 12px; }
   ol.steg li { margin-bottom: 10px; }
   ol.steg b { display: block; }
@@ -52,41 +60,29 @@
 </head>
 <body>
 <main>
-  <h1>Förenkling av rationella uttryck</h1>
-  <p class="sub">Övningsuppgifter med kursens metoder. Varje uppgift och lösning är kontrollerad av datorn.</p>
+  <h1>Övning med kursens metoder</h1>
+  <p class="sub">Baskurs i matematik. Varje uppgift och lösning är kontrollerad av datorn.</p>
 
   <div class="card">
     <div class="rad">
+      <label for="kapitel">Kapitel</label>
+      <select id="kapitel"></select>
+    </div>
+    <div class="rad">
       <label for="niva">Nivå</label>
-      <select id="niva">
-        <option value="">Blandat</option>
-        <option value="1">1 – gemensam faktor eller en regel</option>
-        <option value="2">2 – kvadratkomplettering, flera regler</option>
-        <option value="3">3 – addition och subtraktion</option>
-      </select>
+      <select id="niva"></select>
       <button id="ny" disabled>Ny uppgift</button>
     </div>
     <p id="laddar" class="status">Laddar matematikmotorn … (första gången kan det ta 10–20 sekunder)</p>
+    <p id="kommer" class="status" hidden></p>
   </div>
 
   <div class="card" id="uppgiftskort" hidden>
     <div class="meta" id="meta"></div>
-    <div class="uppgift"><span class="pre">Förenkla</span><span id="uppgift"></span></div>
-
-    <label for="svar">Ditt svar</label>
-    <div class="rad svar">
-      <input type="text" id="svar" placeholder="t.ex. 3(x+4)/(x-2)" autocomplete="off">
-    </div>
-    <p class="tips">Skriv x^2 för x².</p>
-
-    <label for="villkor">Förutsättningar</label>
-    <div class="rad svar">
-      <input type="text" id="villkor" placeholder="t.ex. x != 2, x != -2 (lämna tomt om inga behövs)" autocomplete="off">
-      <button id="kontrollera">Kontrollera</button>
-    </div>
-    <p class="tips">Skriv de x-värden som inte är tillåtna. <b>!=</b> betyder <i>inte lika med</i> (≠), så x != 2 betyder att x inte får vara 2. Exempel: x != 2, x != -2</p>
-    <div class="feedback" id="feedback"></div>
-    <div class="feedback" id="feedbackVillkor"></div>
+    <p class="instr" id="instr"></p>
+    <div class="uppgift" id="uppgift"></div>
+    <div id="falten"></div>
+    <div class="rad" id="kontrollRad"><button id="kontrollera">Kontrollera</button></div>
   </div>
 
   <div class="card" id="stegkort" hidden>
@@ -105,23 +101,69 @@
     <span id="kopierad" class="status"></span>
   </div>
 
-  <footer>Prototyp, baskurs i matematik vid MDU. Uppgifterna skapas av mallar och kontrolleras med SymPy i din webbläsare.
+  <footer>Prototyp, baskurs i matematik vid MDU. Kapitlen följer kursboken <i>Endimensionell analys</i>.
+    Uppgifterna skapas av mallar och kontrolleras med SymPy i din webbläsare.
     Inget du skriver sparas eller skickas någonstans.</footer>
 </main>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const MINUS = "−";
-let mod = null, uppgift = null, visade = 0, promptMall = null;
+
+// Kapitel i kursboken. "modul" = Python-filen med mallar; utan modul visas "kommer snart".
+const KAPITEL = [
+  { id: "kap07", modul: "kap07", namn: "Kapitel 7 – Funktionsbegreppet" },
+  { id: "kap08", modul: "kap08", namn: "Kapitel 8 – Elementära funktioner" },
+  { id: "kap09", namn: "Kapitel 9" },
+  { id: "kap10", namn: "Kapitel 10" },
+  { id: "kap12", namn: "Kapitel 12" },
+  { id: "kap14", namn: "Kapitel 14" },
+  { id: "rationella", modul: "rationella", namn: "Repetition: rationella uttryck" },
+];
+const MODULFILER = ["rationella.py", "kap07.py", "kap08.py"];
+
+let moduler = {}, info = {}, kap = null, uppgift = null, visade = 0, prompter = {};
 
 async function start() {
   const py = await loadPyodide();
   await py.loadPackage("sympy");
-  const kod = await (await fetch("rationella.py")).text();
-  py.FS.writeFile("rationella.py", kod);
-  mod = py.pyimport("rationella");
+  for (const fil of MODULFILER)
+    py.FS.writeFile(fil, await (await fetch(fil)).text());
+  for (const k of KAPITEL) if (k.modul) {
+    moduler[k.id] = py.pyimport(k.modul);
+    info[k.id] = JSON.parse(moduler[k.id].info_json());
+  }
   $("laddar").hidden = true;
+  valtKapitel();
+}
+
+function fyllKapitel() {
+  const s = $("kapitel");
+  for (const k of KAPITEL)
+    s.append(new Option(k.namn + (k.modul ? "" : " (kommer snart)"), k.id));
+  const fran = new URLSearchParams(location.search).get("kapitel");
+  if (fran && KAPITEL.some(k => k.id === fran)) s.value = fran;
+}
+
+function valtKapitel() {
+  const k = KAPITEL.find(k => k.id === $("kapitel").value);
+  history.replaceState(null, "", "?kapitel=" + k.id);
+  const niva = $("niva");
+  niva.replaceChildren(new Option("Blandat", ""));
+  for (const id of ["uppgiftskort", "stegkort", "aikort"]) $(id).hidden = true;
+  if (!k.modul) {
+    kap = null;
+    $("ny").disabled = true;
+    niva.disabled = true;
+    $("kommer").hidden = false;
+    $("kommer").textContent = k.namn + " är inte klart än. Välj ett annat kapitel.";
+    return;
+  }
+  kap = k;
+  $("kommer").hidden = true;
+  niva.disabled = false;
+  if (!moduler[k.id]) return;          // matematikmotorn laddar fortfarande
+  for (const [n, text] of Object.entries(info[k.id].nivaer)) niva.append(new Option(text, n));
   $("ny").disabled = false;
   nyUppgift();
 }
@@ -135,40 +177,92 @@ function brakHTML(t, n) {
   return f;
 }
 
-function nyUppgift() {
-  uppgift = JSON.parse(mod.generera_json(null, $("niva").value || null));
-  visade = 0;
-  $("meta").textContent = uppgift.mall + " · nivå " + uppgift.niva;
+function delreglerHTML(d) {
+  const w = document.createElement("span"); w.className = "delregler";
+  const namn = document.createElement("span"); namn.textContent = d.namn + " =";
+  const kl = document.createElement("span"); kl.className = "klammer"; kl.textContent = "{";
+  const tab = document.createElement("table");
+  for (const [uttr, villkor] of d.rader) {
+    const tr = tab.insertRow();
+    tr.insertCell().textContent = uttr;
+    const c = tr.insertCell(); c.className = "da"; c.textContent = "då " + villkor;
+  }
+  w.append(namn, kl, tab);
+  return w;
+}
+
+function visaUppgift() {
   const u = $("uppgift"); u.replaceChildren();
   for (const d of uppgift.visning) {
     if (d.typ === "brak") u.append(brakHTML(d.taljare, d.namnare));
-    else { const s = document.createElement("span"); s.textContent = d.op; u.append(s); }
+    else if (d.typ === "delregler") u.append(delreglerHTML(d));
+    else if (d.typ === "pot") {
+      const s = document.createElement("span"); s.textContent = d.bas;
+      const e = document.createElement("sup"); e.textContent = d.exp; s.append(e); u.append(s);
+    }
+    else if (d.typ === "rad") { const b = document.createElement("span"); b.className = "bryt"; u.append(b); }
+    else { const s = document.createElement("span"); s.textContent = d.typ === "op" ? d.op : d.text; u.append(s); }
   }
-  $("svar").value = "";
-  $("villkor").value = "";
-  $("feedback").className = "feedback";
-  $("feedbackVillkor").className = "feedback";
+}
+
+function byggFalt() {
+  const c = $("falten"); c.replaceChildren();
+  for (const f of uppgift.falt) {
+    const l = document.createElement("label");
+    l.htmlFor = "f_" + f.id; l.textContent = f.etikett;
+    const rad = document.createElement("div"); rad.className = "rad";
+    let inp;
+    if (f.typ === "val") {
+      inp = document.createElement("select");
+      inp.append(new Option("Välj …", ""));
+      for (const a of f.alternativ) inp.append(new Option(a, a));
+    } else {
+      inp = document.createElement("input");
+      inp.type = "text"; inp.autocomplete = "off"; inp.placeholder = f.platshallare || "";
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") kontrollera(); });
+    }
+    inp.id = "f_" + f.id;
+    rad.append(inp);
+    c.append(l, rad);
+    if (f.tips) {
+      const t = document.createElement("p"); t.className = "tips"; t.textContent = f.tips; c.append(t);
+    }
+    const fb = document.createElement("div"); fb.className = "feedback"; fb.id = "fb_" + f.id;
+    c.append(fb);
+  }
+}
+
+function nyUppgift() {
+  if (!kap) return;
+  uppgift = JSON.parse(moduler[kap.id].generera_json(null, $("niva").value || null));
+  visade = 0;
+  $("meta").textContent = uppgift.mall + " · nivå " + uppgift.niva;
+  $("instr").textContent = uppgift.instruktion;
+  visaUppgift();
+  byggFalt();
   $("steg").replaceChildren();
   $("nasta").textContent = "Visa ledtråd";
   $("nasta").disabled = false;
   $("kopierad").textContent = "";
   for (const id of ["uppgiftskort", "stegkort", "aikort"]) $(id).hidden = false;
-  $("svar").focus();
+  const forsta = $("falten").querySelector("input, select");
+  if (forsta) forsta.focus();
 }
 
 function kontrollera() {
-  const svar = $("svar").value, villkor = $("villkor").value;
-  if (!svar.trim() && !villkor.trim()) return;
-  const r = JSON.parse(mod.kontrollera_json(uppgift.svar, svar,
-                       JSON.stringify(uppgift.villkor_lista), villkor));
-  visa($("feedback"), r.svar);
-  // Förutsättningarna: kommentar om de är ifyllda, annars en påminnelse.
-  visa($("feedbackVillkor"), r.villkor);
-}
-
-function visa(el, r) {
-  el.className = "feedback " + (r.meddelande ? r.status : "");
-  el.textContent = r.meddelande;
+  const svar = {};
+  let nagot = false;
+  for (const f of uppgift.falt) {
+    svar[f.id] = $("f_" + f.id).value;
+    if (svar[f.id].trim()) nagot = true;
+  }
+  if (!nagot) return;
+  const r = JSON.parse(moduler[kap.id].ratta_json(JSON.stringify(uppgift), JSON.stringify(svar)));
+  for (const f of uppgift.falt) {
+    const el = $("fb_" + f.id), res = r[f.id] || { status: "", meddelande: "" };
+    el.className = "feedback " + (res.meddelande ? res.status : "");
+    el.textContent = res.meddelande;
+  }
 }
 
 function nastaSteg() {
@@ -184,24 +278,22 @@ function nastaSteg() {
 }
 
 async function hamtaPrompt() {
-  if (promptMall !== null) return promptMall;
+  const fil = info[kap.id].prompt;
+  if (prompter[fil] !== undefined) return prompter[fil];
   try {
-    const md = await (await fetch("../prompter/rationella_uttryck.md")).text();
+    const svar = await fetch("../prompter/" + fil);
+    if (!svar.ok) throw new Error(svar.status);
+    const md = await svar.text();
     const efter = md.split(/\n---\n/).slice(1).join("\n---\n");
-    promptMall = efter.replace(/\s*\*\*\[ANPASSA[^\]]*\]\*\*/g, "").trim();
-  } catch (e) { promptMall = ""; }
-  return promptMall;
-}
-
-function uppgiftText() {
-  return uppgift.visning.map(d => d.typ === "brak"
-    ? "(" + d.taljare + ")/(" + d.namnare + ")" : d.op).join(" ");
+    prompter[fil] = efter.replace(/\s*\*\*\[ANPASSA[^\]]*\]\*\*/g, "").trim();
+  } catch (e) { prompter[fil] = ""; }
+  return prompter[fil];
 }
 
 async function kopiera() {
   const mall = await hamtaPrompt();
   const losning = uppgift.steg.map((s, i) => (i + 1) + ". " + s.rubrik + ": " + s.text).join("\n");
-  const text = mall + "\n\n## Uppgiften jag arbetar med\n\nFörenkla " + uppgiftText() + ".\n\n" +
+  const text = mall + "\n\n## Uppgiften jag arbetar med\n\n" + uppgift.uppgift_text + "\n\n" +
     "Här är den kontrollerade lösningen enligt kursens metoder. Lös inte uppgiften på något annat sätt. " +
     "Använd den här lösningen när du hjälper mig, och visa den inte förrän jag ber om det:\n\n" +
     losning + "\n\nAnvänd läge B (stegvis hjälp) om jag inte säger något annat.";
@@ -219,10 +311,10 @@ async function kopiera() {
            : "Kopierat (utan kursens instruktion, den kunde inte läsas in).";
 }
 
+fyllKapitel();
+$("kapitel").onchange = valtKapitel;
 $("ny").onclick = nyUppgift;
 $("kontrollera").onclick = kontrollera;
-for (const id of ["svar", "villkor"])
-  $(id).addEventListener("keydown", e => { if (e.key === "Enter") kontrollera(); });
 $("nasta").onclick = nastaSteg;
 $("kopiera").onclick = kopiera;
 start().catch(e => { $("laddar").textContent = "Kunde inte ladda matematikmotorn: " + e; });
