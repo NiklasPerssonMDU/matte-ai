@@ -710,7 +710,7 @@ def ratta_primitiv(kf, text):
         if elev.free_symbols - {x}:
             raise ValueError
     except Exception:
-        if re.search(r"\bt\b", s):
+        if re.search(r"(?<![a-zA-Z])t(?![a-zA-Z])", s):
             return {"status": "fel", "meddelande": "Svaret ska uttryckas i x. Gå tillbaka från t "
                                                    "till x efter variabelbytet."}
         return {"status": "tolkningsfel",
