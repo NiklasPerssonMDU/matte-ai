@@ -37,6 +37,12 @@
   .frac { display: inline-flex; flex-direction: column; align-items: center; }
   .frac span { padding: 0 6px; white-space: nowrap; }
   .frac .n { border-top: 2px solid var(--ink); }
+  .lim { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
+  .lim .u { font-size: 0.7em; white-space: nowrap; }
+  .int { display: inline-flex; align-items: center; }
+  .int .tecken { font-size: 1.9em; line-height: 1; font-weight: 300; }
+  .int .gr { display: inline-flex; flex-direction: column; justify-content: space-between;
+             font-size: 0.68em; line-height: 1.1; align-self: stretch; padding: 0 3px 0 1px; }
   .uppgift sup { font-size: .62em; margin-left: 1px; }
   .delregler { display: inline-flex; align-items: center; gap: 8px; }
   .delregler .klammer { font-size: 3.2em; line-height: 1; font-weight: 200; }
@@ -114,13 +120,15 @@ const $ = id => document.getElementById(id);
 const KAPITEL = [
   { id: "kap07", modul: "kap07", namn: "Kapitel 7 – Funktionsbegreppet" },
   { id: "kap08", modul: "kap08", namn: "Kapitel 8 – Elementära funktioner" },
-  { id: "kap09", namn: "Kapitel 9" },
-  { id: "kap10", namn: "Kapitel 10" },
-  { id: "kap12", namn: "Kapitel 12" },
-  { id: "kap14", namn: "Kapitel 14" },
+  { id: "kap09", modul: "kap09", namn: "Kapitel 9 – Gränsvärden" },
+  { id: "kap10", modul: "kap10", namn: "Kapitel 10 – Derivator" },
+  { id: "kap12", modul: "kap12", namn: "Kapitel 12 – Primitiva funktioner" },
+  { id: "kap13", modul: "kap13", namn: "Kapitel 13 – Integraler" },
+  { id: "kap14", modul: "kap14", namn: "Kapitel 14 – Användning av integraler" },
   { id: "rationella", modul: "rationella", namn: "Repetition: rationella uttryck" },
 ];
-const MODULFILER = ["rationella.py", "kap07.py", "kap08.py"];
+const MODULFILER = ["rationella.py", "kap07.py", "kap08.py", "kap09.py", "kap10.py", "kap12.py",
+                    "kap13.py", "kap14.py"];
 
 let moduler = {}, info = {}, kap = null, uppgift = null, visade = 0, prompter = {};
 
@@ -199,6 +207,20 @@ function visaUppgift() {
     else if (d.typ === "pot") {
       const s = document.createElement("span"); s.textContent = d.bas;
       const e = document.createElement("sup"); e.textContent = d.exp; s.append(e); u.append(s);
+    }
+    else if (d.typ === "lim") {
+      const w = document.createElement("span"); w.className = "lim";
+      const a = document.createElement("span"); a.textContent = "lim";
+      const b = document.createElement("span"); b.className = "u"; b.textContent = d.under;
+      w.append(a, b); u.append(w);
+    }
+    else if (d.typ === "int") {
+      const w = document.createElement("span"); w.className = "int";
+      const tk = document.createElement("span"); tk.className = "tecken"; tk.textContent = "∫";
+      const g = document.createElement("span"); g.className = "gr";
+      const o = document.createElement("span"); o.textContent = d.over;
+      const n = document.createElement("span"); n.textContent = d.under;
+      g.append(o, n); w.append(tk, g); u.append(w);
     }
     else if (d.typ === "rad") { const b = document.createElement("span"); b.className = "bryt"; u.append(b); }
     else { const s = document.createElement("span"); s.textContent = d.typ === "op" ? d.op : d.text; u.append(s); }

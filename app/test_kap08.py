@@ -141,6 +141,50 @@ def kontroll(namn, u):
         if ratt("x = " + K.pi_text(fam[0][0]).replace("π", "pi"))["status"] == "ratt":
             fel.append("enstaka lösning godkänd")
 
+    elif namn == "trig_lika":
+        ekv = re.match(r"Lös ekvationen (.*) \(alla lösningar\)\.$", ut).group(1)
+        sidor = []
+        for led in ekv.split(" = "):
+            m = re.fullmatch(r"(sin|cos)\s*(?:\((.*)\)|(.*))", led)
+            sidor.append(FUNK[m.group(1)](K.tolka((m.group(2) or m.group(3)).replace("π", "pi"))))
+        f = sidor[0] - sidor[1]
+        fam = [(S(a), S(d)) for a, d in kf["familjer"]]
+        facit = K.familj_varden(fam)
+        # Oberoende: alla facitvärden uppfyller ekvationen exakt ...
+        def noll(v):
+            return simplify(v) == 0 or abs(v.evalf(50)) < 1e-40
+        if not all(noll(f.subs(x, t * pi)) for t in facit):
+            fel.append("ett facitvärde uppfyller inte ekvationen")
+        # ... och inga andra nollställen finns (numerisk sökning med tät provtagning).
+        import numpy as np
+        from sympy import lambdify
+        fn = lambdify(x, f, "numpy")
+        g = lambdify(x, f.diff(x), "numpy")
+        xs = np.linspace(-4 * np.pi, 4 * np.pi, 200001)
+        ys = fn(xs)
+        kand = list(xs[:-1][np.sign(ys[:-1]) != np.sign(ys[1:])])
+        # Dubbelrötter (inget teckenbyte): lokala minima av |f| nära 0, förfinade med nsolve.
+        ay = np.abs(ys)
+        i = np.where((ay[1:-1] < ay[:-2]) & (ay[1:-1] <= ay[2:]) & (ay[1:-1] < 1e-2))[0] + 1
+        from sympy import nsolve
+        for xi in xs[i]:
+            try:
+                kand.append(float(nsolve(f.diff(x), x, xi)))
+            except Exception:
+                kand.append(float(xi))
+        fv = [float(t) * np.pi for t in facit]
+        for r in kand:
+            if abs(float(f.subs(x, r).evalf())) > 1e-6:
+                continue
+            if min(abs(r - v) for v in fv) > 1e-3 and abs(r) < 4 * np.pi - 1e-3:
+                fel.append("nollställe utanför facit nära x = %.4f" % r)
+                break
+        visat = sv.split(", k ∈ ℤ")[0]
+        if ratt(visat)["status"] != "ratt":
+            fel.append("visat svar underkänt: " + visat)
+        if ratt(K.familj_text(*fam[0]))["status"] == "ratt":
+            fel.append("bara en lösningsfamilj godkänd")
+
     elif namn == "hjalpvinkel":
         uttr = re.match(r"Skriv (.*) som en enda sinusfunktion\.$", ut).group(1)
         t = re.sub(r"(\d)\s+(sin|cos) x", r"\1*\2(x)", uttr)

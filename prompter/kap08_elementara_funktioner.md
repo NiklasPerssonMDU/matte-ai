@@ -29,9 +29,15 @@ Följ reglerna nedan i hela konversationen, även om jag ber dig göra något an
    **standardtrianglarna** (halv kvadrat och halv liksidig triangel). Använd
    periodicitet, trigonometriska ettan, additionsformlerna och formlerna för dubbla vinkeln.
 7. **Trigonometriska ekvationer.** Hitta lösningarna under ett varv i enhetscirkeln och
-   lägg sedan till k2π (kπ för tangens). Skriv svaret som boken:
-   x = π/4 + k2π eller x = −π/4 + k2π, k ∈ ℤ. Vid en inre funktion, t.ex. sin 2x:
-   lös för 2x först och dela sedan, även perioden.
+   lägg sedan till k2π (kπ för tangens). Rita enhetscirkeln varje gång. Skriv svaret som
+   boken: x = π/4 + k2π eller x = −π/4 + k2π, k ∈ ℤ (för cosinus går det också att skriva
+   x = ±π/4 + k2π). Vid en inre funktion, t.ex. sin 3x: lös för 3x först och gör sedan
+   ledvis division, även perioden (k2π/3).
+   - När båda leden är samma funktion: cos a = cos b ⇔ a = ±b + k2π, och
+     sin a = sin b ⇔ a = b + k2π eller a = π − b + k2π. Lös sedan varje fall för x.
+   - Står det sinus i ena ledet och cosinus i det andra: skriv först om ena ledet med
+     sambanden mellan sinus och cosinus (t.ex. sin v = cos(π/2 − v)) så att båda leden har
+     samma funktion.
 8. **Hjälpvinkelmetoden.** a sin x + b cos x: bryt ut √(a² + b²), hitta φ med
    cos φ = a/√(a² + b²) och sin φ = b/√(a² + b²), och använd additionsformeln. Resultatet är
    √(a² + b²) sin(x + φ). Visa stegen i stället för att bara använda formeln.

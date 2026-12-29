@@ -505,7 +505,7 @@ def _grundlosning(fn, c):
                               + " ges av vinkeln " + pi_text(v) + ".")
         return [(v, 2), (-v, 2)], ("x-koordinaten " + exakt_text(c) + " ger vinkeln " + pi_text(v)
                                    + " (standardtriangel). Spegling i x-axeln ger även "
-                                   + pi_text(-v) + ".")
+                                   + pi_text(-v) + " (dvs. ±" + pi_text(v) + ").")
     if fn == "sin":
         v = asin(c) / pi
         if c in (1, -1):
@@ -561,7 +561,7 @@ def mall_trigekv(rng):
     period = "2π" if fn != "tan" else "π"
     alla = " eller ".join(familj_text(a, d) for a, d in fam) + ", k ∈ ℤ"
     stegs = [
-        steg("Ledtråd", "Använd enhetscirkeln. " + {"cos": "cos är x-koordinaten.",
+        steg("Ledtråd", "Rita enhetscirkeln. " + {"cos": "cos är x-koordinaten.",
                                                   "sin": "sin är y-koordinaten.",
                                                   "tan": "tan = sin/cos."}[fn]
              + " Hitta först lösningarna under ett varv."),
@@ -586,7 +586,7 @@ def mall_trigekv_inre(rng):
         inre = str(n) + "x"
         fam = [(Rational(a) / n, Rational(d) / n) for a, d in fam_u]
         ekv = fn + " " + inre + " = " + exakt_text(c)
-        tillbaka = ("Dela med " + str(n) + ": " + " eller ".join(familj_text(a, d)
+        tillbaka = ("Ledvis division med " + str(n) + ": " + " eller ".join(familj_text(a, d)
                                                               for a, d in fam) + ".")
         u_alla = " eller ".join(familj_text(a, d, var=inre) for a, d in fam_u)
         inre_sym = n * x
@@ -633,6 +633,127 @@ def _normalisera_text(fam):
             a += d
         ut.append((a, d))
     return ut
+
+
+def _lin_text(A, c, konst_forst=False):
+    """A·x + c·π som text, t.ex. 3x − π eller 3π/2 − 3x."""
+    A, c = int(A), Rational(c)
+    xt = ("" if abs(A) == 1 else str(abs(A))) + "x"
+    if c == 0:
+        return (MINUS if A < 0 else "") + xt
+    if konst_forst:
+        return pi_text(c) + (" " + MINUS + " " if A < 0 else " + ") + xt
+    return (MINUS if A < 0 else "") + xt + (" + " + pi_text(c) if c > 0
+                                            else " " + MINUS + " " + pi_text(-c))
+
+
+def _fn_text(fn, A, c, konst_forst=False):
+    t = _lin_text(A, c, konst_forst)
+    return fn + (" " + t if c == 0 and A > 0 else "(" + t + ")")
+
+
+def _k_term(d, tecken):
+    """+ k2π eller − k2π/3 (d i enheter av π, d > 0)."""
+    return (" + " if tecken > 0 else " " + MINUS + " ") + steg_k(d)
+
+
+def _hl_text(c, d, tecken):
+    if c == 0:
+        return (MINUS if tecken < 0 else "") + steg_k(d)
+    return pi_text(c) + _k_term(d, tecken)
+
+
+def _los_fall(L, Rfall):
+    """Lös L = Rfall + k2π, där L och Rfall är (A, c). Returnerar (text, (a, d))."""
+    A1, c1 = L
+    B, e = Rfall
+    vl = _lin_text(A1, c1, konst_forst=(A1 < 0))
+    hl0 = _lin_text(B, e, konst_forst=(B < 0))
+    text = vl + " = " + hl0 + " + k2π"
+    koef = A1 - B
+    if koef == 0:
+        raise KontrollFel("fallet ger ingen x-term")
+    if koef > 0:
+        C, tecken = e - c1, 1
+    else:
+        koef, C, tecken = -koef, c1 - e, -1
+    text += " ⇔ " + _lin_text(koef, 0) + " = " + _hl_text(C, 2, tecken)
+    a, d = Rational(C, koef), Rational(2, koef)
+    if koef != 1:
+        text += " ⇔ x = " + _hl_text(a, d, tecken)
+    return text, (a, d)
+
+
+def mall_trig_lika(rng):
+    """Nivå 3: sin a = sin b, cos a = cos b eller sin a = cos b (bokens s. 152–153)."""
+    typ = rng.choice(["sin", "sin", "cos", "cos", "blandad", "blandad"])
+    m = rng.randint(2, 5)
+    n = rng.randint(1, 4)
+    if m == n or (typ != "blandad" and m < n):
+        raise KontrollFel("välj nya koefficienter")
+    p = rng.choice([0, 0, 0, -1, Rational(1, 2), -Rational(1, 2), Rational(1, 3),
+                    -Rational(1, 3), Rational(1, 6), -Rational(1, 6), Rational(1, 4)])
+    L, R = (m, Rational(p)), (n, S(0))
+    if typ == "blandad":
+        vfn, hfn = "sin", "cos"
+    else:
+        vfn = hfn = typ
+    ekv = _fn_text(vfn, *L) + " = " + _fn_text(hfn, *R)
+    stegs = []
+    if typ == "blandad":
+        L2 = (-m, Rational(1, 2) - L[1])
+        stegs.append(steg("Ledtråd", "Leden har olika funktioner. Skriv om vänsterledet till en "
+                          "cosinusfunktion med sin v = cos(π/2 " + MINUS + " v), så att båda leden "
+                          "har samma funktion."))
+        stegs.append(steg("Skriv om", ekv + " ⇔ cos(π/2 " + MINUS + " ("
+                          + _lin_text(*L) + ")) = " + _fn_text(hfn, *R) + " ⇔ "
+                          + _fn_text("cos", *L2, konst_forst=True) + " = " + _fn_text(hfn, *R)))
+        L, fn = L2, "cos"
+    else:
+        fn = typ
+        regel = ("cos a = cos b ⇔ a = ±b + k2π" if fn == "cos"
+                 else "sin a = sin b ⇔ a = b + k2π eller a = π " + MINUS + " b + k2π")
+        stegs.append(steg("Ledtråd", "Båda leden har samma funktion. Rita enhetscirkeln och "
+                          "använd " + regel + "."))
+    A2, c2 = R
+    if fn == "cos":
+        fall = [(A2, c2), (-A2, -c2)]
+        fall_namn = "cos a = cos b ⇔ a = ±b + k2π ger två fall"
+    else:
+        fall = [(A2, c2), (-A2, 1 - c2)]
+        fall_namn = "sin a = sin b ⇔ a = b + k2π eller a = π " + MINUS + " b + k2π ger två fall"
+    texter, fam = [], []
+    for rf in fall:
+        t, f = _los_fall(L, rf)
+        texter.append(t)
+        fam.append(f)
+    v1, v2 = familj_varden([fam[0]]), familj_varden([fam[1]])
+    if v1 <= v2 or v2 <= v1:
+        raise KontrollFel("ena lösningsfamiljen ingår i den andra")
+    stegs.append(steg("Två fall", fall_namn + ". Lös vart och ett för x (k ∈ ℤ)."))
+    stegs.append(steg("Fall 1", texter[0]))
+    stegs.append(steg("Fall 2", texter[1]))
+    # Kontroll: varje lösning i ett fönster uppfyller den ursprungliga ekvationen.
+    F = {"sin": sin, "cos": cos}
+    vs = F[vfn](m * x + p * pi) - F[hfn](n * x)
+    for t in sorted(familj_varden(fam, -2, 2)):
+        v = vs.subs(x, t * pi)
+        if simplify(v) != 0 and abs(v.evalf(50)) > 1e-40:
+            raise KontrollFel("lösningen stämmer inte")
+    fam = _normalisera_text(fam)
+    alla = " eller ".join(familj_text(a, d) for a, d in fam) + ", k ∈ ℤ"
+    stegs.append(steg("Svar", alla + ". (Eftersom k genomlöper alla heltal kan − k skrivas + k.)"
+                      if any("− k" in t or MINUS + " k" in t for t in texter) else alla))
+    return K7.uppgift("Trigonometrisk ekvation, samma funktion i båda leden", 3,
+                      "Lös ekvationen (ange alla lösningar).", [visa_text(ekv)],
+                      "Lös ekvationen " + ekv + " (alla lösningar).",
+                      [_med_tips(falt_familj("x", "Alla lösningar", fam),
+                                 "Har du med båda fallen (a = b + k2π och det andra)?")], stegs)
+
+
+def _med_tips(falt, tips):
+    beskr, facit = falt
+    return beskr, dict(facit, saknas_tips=tips)
 
 
 ARCUS = {"arccos": (acos, "[0,π]", "cosinusvärde"), "arcsin": (asin, "[−π/2,π/2]", "sinusvärde"),
@@ -795,13 +916,14 @@ MALLAR = {
     "logekv": mall_logekv,
     "expsubst": mall_expsubst,
     "trigekv_inre": mall_trigekv_inre,
+    "trig_lika": mall_trig_lika,
     "hjalpvinkel": mall_hjalpvinkel,
 }
 
 NIVAER = {
     1: ["logvarde", "radianer", "trigvarde", "arcus"],
     2: ["loglagar", "expekv", "trigekv", "arcus_sammansatt"],
-    3: ["logekv", "expsubst", "trigekv_inre", "hjalpvinkel"],
+    3: ["logekv", "expsubst", "trigekv_inre", "trig_lika", "hjalpvinkel"],
 }
 
 
@@ -866,6 +988,8 @@ def tolka(text, evaluate=True):
     t = re.sub(r"(?<![a-z])k\s*(\d)", r"k*\1", t)
     t = re.sub(r"(?<![a-z])k\s*pi", "k*pi", t)
     t = re.sub(r"\bn\b", "k", t)
+    # 2xsin(x), xln(x), )cos(x): multiplikationstecken före en funktion
+    t = re.sub(r"([x\d)])(?=(sin|cos|tan|ln|lg|log|sqrt|arcsin|arccos|arctan)\s*\()", r"\1*", t)
     t = t.replace("°", "")
     if not t:
         raise ValueError("tomt")
@@ -1007,7 +1131,8 @@ def ratta_familj(kf, text):
                               "och vinklarna i enhetscirkeln."}
     return {"status": "fel",
             "meddelande": "Det saknas lösningar, t.ex. x = " + pi_text(saknas[0])
-                          + ". Finns det fler vinklar under ett varv som fungerar?"}
+                          + ". " + kf.get("saknas_tips",
+                                         "Finns det fler vinklar under ett varv som fungerar?")}
 
 
 def ratta_hjalpvinkel(kf, text):
