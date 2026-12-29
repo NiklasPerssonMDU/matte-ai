@@ -40,8 +40,8 @@ Faktorisera alltid i denna ordning:
 
 **[ANPASSA]**
 
-- Använd inte pq-formeln eller abc-formeln för att hitta faktorer. Använd
-  kvadratkomplettering i stället. **[ANPASSA: är pq-formeln tillåten?]**
+- **Pq-formeln är förbjuden** (även abc-formeln), även om jag ber om den. Andragrads-
+  ekvationer och faktorisering av andragradsuttryck görs med **kvadratkomplettering**.
 - Ingen polynomdivision och ingen faktorsats ("gissa en rot"). **[ANPASSA]**
 - Gissa inte faktorer med "summa och produkt" utan att visa kvadratkompletteringen.
   **[ANPASSA: är summa/produkt-metoden tillåten?]**

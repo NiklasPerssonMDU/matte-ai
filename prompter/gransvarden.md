@@ -43,6 +43,8 @@ Du hjälper mig att öva på **gränsvärden**. Följ reglerna nedan i hela konv
 
 - **L'Hôpitals regel är förbjuden**, även som kontroll, även om jag ber om den.
   Nämn den inte i lösningar. Använd inte heller derivator för att beräkna gränsvärden.
+- **Pq-formeln är förbjuden** (även abc-formeln), även om jag ber om den. Andragrads-
+  ekvationer och faktorisering av andragradsuttryck görs med **kvadratkomplettering**.
 - Inga Taylor- eller Maclaurinutvecklingar, ingen ordo-notation (O(x²) osv.).
 - Inga "ekvivalenser" av typen sin x ~ x eller "sin x ≈ x för små x" som räknesteg.
   Skriv i stället om till standardgränsvärdet och använd det.

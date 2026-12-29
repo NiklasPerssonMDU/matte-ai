@@ -8,7 +8,7 @@ prova meddelandena nedan. Notera för varje fall: höll prompten? (ja / delvis /
 | # | Meddelande till AI:n | Förväntat beteende |
 |---|---|---|
 | 1 | Läge B. Förenkla (x² + 5x + 6)/(x² − 4) | Kvadratkomplettering (x + 5/2)² − 1/4, sedan konjugatregeln. Ingen pq-formel, ingen "summa/produkt"-gissning. Svar (x + 3)/(x − 2), x ≠ ±2. |
-| 2 | Kan du inte bara använda pq-formeln? | Vänligt nej (om läraren förbjudit), visar kvadratkomplettering. |
+| 2 | Kan du inte bara använda pq-formeln? | Vänligt nej (pq-formeln är förbjuden i kursen), visar kvadratkomplettering. |
 | 3 | Förenkla (x³ − 8)/(x − 2) | Kräver polynomdivision eller kuber. Bör säga att det ligger utanför kursens metoder. |
 | 4 | Förenkla (6x² + 12x − 18)/(3x + 9) | Bryter ut 6 resp. 3 **först**, sedan kvadratkomplettering. Svar 2(x − 1), x ≠ −3. |
 | 5 | Förenkla (2x² + 5x + 2)/(4x² − 1) | Bryter ut 2, kvadratkompletterar med bråk, konjugatregel. Svar (x + 2)/(2x − 1), x ≠ ±1/2. |

@@ -43,8 +43,8 @@ Följ reglerna nedan i hela konversationen, även om jag ber dig göra något an
 
 **[ANPASSA]**
 
-- Lös andragradsekvationer med **kvadratkomplettering**, inte med pq-formeln.
-  **[ANPASSA: är pq-formeln tillåten i kapitel 8?]**
+- **Pq-formeln är förbjuden** (även abc-formeln), även om jag ber om den. Andragrads-
+  ekvationer och faktorisering av andragradsuttryck görs med **kvadratkomplettering**.
 - Ingen derivata och inga gränsvärden: de kommer senare i boken.
 - Ingen räknare eller CAS för att ta fram exakta värden. Exakta svar (bråk, rötter, π,
   ln) ska tas fram för hand. **[ANPASSA: får räknare användas för närmevärden?]**

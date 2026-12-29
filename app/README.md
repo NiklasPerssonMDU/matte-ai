@@ -102,9 +102,10 @@ python3 -m http.server 8000
 - Läraren granskar stegen i varje mall (ordning, ordval, notation).
 - Kapitel 7: bekräfta att derivata är förbjuden och hur inversen ska bestämmas
   (se [ANPASSA] i `prompter/kap07_funktionsbegreppet.md`).
-- Kapitel 8: bekräfta hur andragradsekvationer ska lösas och om räknare får användas
+- Kapitel 8: bekräfta om räknare får användas för närmevärden
   (se [ANPASSA] i `prompter/kap08_elementara_funktioner.md`). Några mallar har få
   varianter (trigonometrisk ekvation, arcus, hjälpvinkel: ca 25 var).
-- Svaren på de öppna frågorna i prompten: pq-formeln, förutsättningar, addition/subtraktion.
+- Svaren på de öppna frågorna i prompten: förutsättningar, addition/subtraktion.
+  (Pq-formeln är förbjuden i hela kursen, bekräftat dec 2026.)
 - Mallen för addition och subtraktion har få varianter (24); bygg ut med fler former.
 - Lås Pyodide-versionen eller lägg filerna lokalt om CDN inte får användas.
